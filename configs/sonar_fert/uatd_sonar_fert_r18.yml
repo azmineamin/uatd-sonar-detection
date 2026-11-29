@@ -1,0 +1,104 @@
+# Sonar-FERT (Sun & Lian, ICPR 2026, doi 10.1007/978-3-032-31397-3_46) on the fixed UATD split.
+# No official code: re-implemented in src/uatd/sonar_fert/ on the official RT-DETR repo
+# (lyuwenyu/RT-DETR, rtdetrv2_pytorch, pinned in uatd.rtdetr_support).
+#
+# Template: scripts/train_sonar_fert.py replaces ${RTDETR} (official code dir), ${DATA}
+# (processed data dir) and ${OUT} (run dir), and saves the resolved file as <run>/config.yml.
+#
+# From the paper (Sec. 4.2): RT-DETR base, COCO-pretrained weights, 640x640 input, AdamW,
+# lr 1e-4, betas (0.9, 0.999), batch 16, photometric / scaling / horizontal-flip augmentation.
+# Base model: RT-DETR-R18 (Table 3 baseline: 20.1 M params, 61.2 GFLOPs = RT-DETR-R18).
+#
+# Everything else is the official RT-DETR-R18 recipe (configs/rtdetr/rtdetr_r18vd_6x_coco.yml):
+# 72 epochs, backbone lr 1e-5, grad clip 0.1, EMA, same augmentation pipeline
+# (RandomPhotometricDistort, RandomZoomOut, RandomIoUCrop, RandomHorizontalFlip, multi-scale
+# 480-800 batches), 300 queries, 3 decoder layers, VFL + L1 + GIoU losses.
+# The paper does not give its epoch count; its Fig. 5 (UATD) shows roughly 60+ epochs.
+#
+# Changes, and why:
+# 1. Data: our COCO JSON (category IDs 0-9, no COCO remap), 10 classes.
+# 2. Settings counted in iterations keep their length *in epochs* (as for DEIM): UATD has
+#    427 iterations/epoch at batch 16 (6835 images), COCO about 7330.
+#      EMA decay 0.9999 = horizon 10k iters = 1.36 COCO epochs -> 0.9983 (~580 iters)
+#      EMA warm-up and LR warm-up 2000 iters = 0.27 COCO epochs   -> 117 iters
+#    Otherwise the EMA weights (used for validation and checkpoint selection) would average
+#    over ~23 UATD epochs.
+# 3. checkpoint_freq 12: extra numbered checkpoints, a fallback if last.pth is corrupted.
+#
+# Ablation switches (paper Table 3): SonarFERTEncoder.use_fmd_lka, SonarFERTDecoder.use_ega.
+# Both false = plain RT-DETR-R18.
+
+__include__: ['${RTDETR}/configs/rtdetr/rtdetr_r18vd_6x_coco.yml']
+
+output_dir: ${OUT}
+
+num_classes: 10
+remap_mscoco_category: False
+
+model: SonarFERT
+
+SonarFERT:
+  backbone: PResNet
+  encoder: SonarFERTEncoder
+  decoder: SonarFERTDecoder
+
+PResNet:
+  pretrained: False   # every backbone weight comes from the COCO checkpoint instead
+
+# = HybridEncoder of rtdetr_r18vd (include/rtdetr_r50vd.yml + R18 overrides) + switch
+SonarFERTEncoder:
+  in_channels: [128, 256, 512]
+  feat_strides: [8, 16, 32]
+  hidden_dim: 256
+  use_encoder_idx: [2]
+  num_encoder_layers: 1
+  nhead: 8
+  dim_feedforward: 1024
+  dropout: 0.
+  enc_act: 'gelu'
+  expansion: 0.5
+  depth_mult: 1
+  act: 'silu'
+  version: v1
+  use_fmd_lka: True
+
+# = RTDETRTransformer of rtdetr_r18vd + switch
+SonarFERTDecoder:
+  feat_channels: [256, 256, 256]
+  feat_strides: [8, 16, 32]
+  hidden_dim: 256
+  num_levels: 3
+  num_layers: 3
+  num_queries: 300
+  num_denoising: 100
+  label_noise_ratio: 0.5
+  box_noise_scale: 1.0
+  eval_idx: -1
+  version: v1
+  use_ega: True
+
+train_dataloader:
+  dataset:
+    img_folder: ${DATA}/images
+    ann_file: ${DATA}/coco/train.json
+  total_batch_size: 16
+  num_workers: 4
+
+val_dataloader:
+  dataset:
+    img_folder: ${DATA}/images
+    ann_file: ${DATA}/coco/val.json
+  total_batch_size: 16
+  num_workers: 4
+
+epoches: 72
+checkpoint_freq: 12
+
+ema:
+  type: ModelEMA
+  decay: 0.9983
+  warmups: 117
+
+lr_warmup_scheduler:
+  type: LinearWarmup
+  warmup_duration: 117

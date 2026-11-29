@@ -25,6 +25,9 @@ rfdetr = ["rfdetr[train]==1.12.1"]
 # DEIM-D-FINE (CVPR 2025 / ICLR 2025), comparison row. The official repo is cloned at a
 # pinned commit by uatd.deim_support; these are its requirements.txt plus gdown (weights).
 deim = ["faster-coco-eval>=1.6.5", "calflops", "transformers", "tensorboard", "scipy", "gdown"]
+# Sonar-FERT (ICPR 2026) on the official RT-DETR code, cloned at a pinned commit by
+# uatd.rtdetr_support; these are rtdetrv2_pytorch/requirements.txt minus the ONNX export tools.
+sonar_fert = ["faster-coco-eval>=1.6.6", "tensorboard", "scipy", "packaging"]
 # Further track extras (yolo, dome) are added with exact pins once each
 # install is verified on Kaggle with a --smoke run (CLAUDE.md, Section 7).
 

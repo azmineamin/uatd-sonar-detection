@@ -15,7 +15,7 @@ CSE499A capstone, North South University (student GitHub: `azmineamin`). We dete
 3. **Never tune on test.** `val` is used for early stopping and model selection. `test1` and `test2` are only used for final reporting.
 4. **Don't write academic prose.** The student must write all paper/report text in their own words (they have had AI-detector problems). Claude may write code, comments, READMEs, tables and figures, and may fix facts or shorten the student's text when asked. It must not draft paragraphs for the paper, literature review or report.
 5. **Pipelines must come from peer-reviewed top venues.** Every detector we build on must be published (2025/2026) at an **A/A\* conference** (CORE ranking: CVPR, ICCV, ECCV, NeurIPS, ICLR, AAAI, ACM MM, IJCAI, …) or in a **Q1/Q2 journal** (SJR/JCR) from IEEE, Nature, Springer, Elsevier, MDPI, Wiley, Taylor & Francis, ACM, Hindawi, IGI or OUP. arXiv-only methods, company releases without a paper (e.g., Ultralytics YOLO26), Frontiers and PLOS papers can be read for background but **must not be the pipeline**. When adding a new method, record its venue, year and code link in Section 7.4 first, and check the CORE rank or journal quartile; if unsure, say so.
-6. **Do not use RT-DETR.** A classmate is already working on RT-DETR (and RT-DETRv2). Don't train or tune RT-DETR/RT-DETRv2 as our pipeline or our own baseline. If a comparison row is needed, coordinate with the classmate and cite their numbers on the same split. Our transformer work must stay clearly different from theirs (see Section 7).
+6. **RT-DETR is allowed** (clarified by the student, 27 Nov 2026). The earlier "do not use RT-DETR" note only meant a teammate was already running RT-DETR-L, so we did not need to. Their RT-DETR-L numbers (same split) are a comparison row; RT-DETR-based pipelines such as Sonar-FERT and RT-DETRv4 may be built.
 7. **Make runs reproducible.** Fix seeds, save the resolved config next to every run, log the git commit hash, and never overwrite a finished run directory.
 
 ## 3. Dataset: UATD
@@ -159,7 +159,8 @@ Every pipeline below is from a 2025/2026 A/A\* conference (rule 5), and none is 
 | D-FINE | ICLR (A\*) | 2025 | Peterande/D-FINE | baseline |
 | DEIM | CVPR (A\*) | 2025 | Intellindust-AI-Lab/DEIM | baseline |
 | YOLO26 | none (Ultralytics release) | — | ultralytics | reference only |
-| RT-DETR / v2 | — | — | — | not used (classmate) |
+| RT-DETR-L | CVPR (A\*) | 2024 | lyuwenyu/RT-DETR | teammate's comparison row |
+| Sonar-FERT | ICPR (CORE B, check; below the A/A\* bar of rule 5, chosen by the student) | 2026 | no official code; re-implemented in `src/uatd/sonar_fert/` on RT-DETR-R18 | sonar-specific pipeline |
 
 Not eligible as pipelines (arXiv only at last check): DEIMv2, TinyFormer, DFIR-DETR. Re-check if they get published.
 
