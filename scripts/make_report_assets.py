@@ -17,6 +17,13 @@ evaluator) and labelled as such. Other runs of ours can be added with ``--compar
         --results D:/UATD/kaggle_out/deim/results_dfine_s_s0 --deim-dir D:/UATD/third_party/DEIM \
         --compare RF-DETR-S=results/rfdetr/small_rdefault_s0 \
         --processed D:/UATD/processed --out report_deim
+
+    # Sonar-FERT compared with its paper, RF-DETR and DEIM (report_sonar_fert/)
+    python scripts/make_report_assets.py --model sonar_fert \
+        --results D:/UATD/kaggle_out/sonar_fert/runs/sonar_fert/full_s0 \
+        --compare RF-DETR-S=results/rfdetr/small_rdefault_s0 \
+        --compare DEIM-D-FINE-S=results/deim/dfine_s_s0 \
+        --processed D:/UATD/processed --out report_sonar_fert
 """
 
 from __future__ import annotations
@@ -40,6 +47,7 @@ import yaml  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 from pycocotools.coco import COCO  # noqa: E402
 from pycocotools.cocoeval import COCOeval  # noqa: E402
+from sonar_fert_paper import write_paper_tables  # noqa: E402
 
 from uatd.constants import CLASS_NAMES  # noqa: E402
 from uatd.pr_f1 import box_iou  # noqa: E402
@@ -72,6 +80,7 @@ C_YOLO = "#c8763a"
 MODELS = {
     "rfdetr": {"name": "RF-DETR-S", "color": "#1f6f8b"},
     "deim": {"name": "DEIM-D-FINE-S", "color": "#8e5ea2"},
+    "sonar_fert": {"name": "Sonar-FERT", "color": "#b5485d"},
 }
 YOLO_NAME = r"YOLO26n$^\dagger$"
 SPLIT_COLORS = {"val": "#7a8b99", "test1": "#1f6f8b", "test2": "#3a9c6b"}
@@ -298,6 +307,71 @@ def training_deim(log: list[dict], cfg: dict, out: Path) -> dict:
         "evaluator_name": "DEIM built-in evaluator, EMA weights",
         "n_parameters": int(log[0].get("n_parameters", 0)),
         "phases": [p0, p1, p2, total],
+    }
+
+
+def training_sonar_fert(log: list[dict], out: Path) -> dict:
+    """RT-DETR ``log.txt``: one JSON line per epoch; val stats = COCO's 12 numbers (EMA model)."""
+    log = list({int(r["epoch"]): r for r in log}.values())  # a repeated epoch replaces its row
+    x = np.array([int(r["epoch"]) for r in log]) + 1
+    get = lambda k: np.array([r[k] for r in log], dtype=float)  # noqa: E731
+    stats = np.array([r["test_coco_eval_bbox"] for r in log], dtype=float)
+    best_i = int(np.argmax(stats[:, 0]))
+
+    fig, ax = plt.subplots(1, 3, figsize=(10, 2.8))
+    ax[0].plot(x, get("train_loss"), color=MODELS["sonar_fert"]["color"])
+    ax[0].set_title("Training loss (epoch mean, all terms)")
+    for k, lab, c in (
+        ("train_loss_vfl", "VFL (class.)", "#8e5ea2"),
+        ("train_loss_giou", "GIoU", "#c8763a"),
+        ("train_loss_bbox", "L1 box", "#3a9c6b"),
+    ):
+        ax[1].plot(x, get(k), label=lab, color=c)
+    ax[1].set_title("Loss components (final decoder layer)")
+    ax[1].legend(frameon=False, fontsize=7)
+    for i, lab, c in ((1, "mAP50", C_RF), (2, "mAP75", "#8e5ea2"), (0, "mAP50:95", "#3a9c6b")):
+        ax[2].plot(x, stats[:, i], label=lab, color=c)
+    ax[2].axvline(x[best_i], color="k", lw=0.8, ls="--")
+    ax[2].annotate(
+        f"best: epoch {x[best_i]}",
+        (x[best_i], 0.05),
+        xytext=(-4, 0),
+        textcoords="offset points",
+        fontsize=7,
+        ha="right",
+    )
+    ax[2].set_ylim(0, 1.02)
+    ax[2].set_title("Validation (built-in evaluator, EMA)")
+    ax[2].legend(frameon=False, fontsize=7, loc="lower left", bbox_to_anchor=(0.0, 0.08))
+    for a in ax:
+        a.set_xlabel("epoch")
+    fig.tight_layout()
+    fig.savefig(out / "fig_training_curves.png")
+    plt.close(fig)
+
+    losses = ("train_loss", "train_loss_vfl", "train_loss_bbox", "train_loss_giou")
+    return {
+        "n_epochs": len(log),
+        "stop_reason": "fixed schedule",
+        "best_epoch": int(x[best_i]),
+        "best_val_map5095_builtin": float(stats[best_i, 0]),
+        "epoch_table": [
+            [str(x[i]), *(f"{r[k]:.4f}" for k in losses), *(f3(stats[i, j]) for j in (0, 1, 2, 8))]
+            for i, r in enumerate(log)
+        ],
+        "epoch_header": [
+            "Epoch",
+            "Loss",
+            "VFL",
+            "L1",
+            "GIoU",
+            "mAP50:95",
+            "mAP50",
+            "mAP75",
+            "AR100",
+        ],
+        "evaluator_name": "RT-DETR built-in evaluator, EMA weights",
+        "n_parameters": int(log[0]["n_parameters"]),
     }
 
 
@@ -706,6 +780,49 @@ def config_rows_deim(cfg: dict, run_cfg: dict, info: dict, selection: dict) -> l
     ]
 
 
+def config_rows_sonar_fert(cfg: dict, run_cfg: dict, info: dict, selection: dict) -> list:
+    """Our config file, plus the official R18 values it includes unchanged (pinned commit)."""
+    enc, dec, td = cfg["SonarFERTEncoder"], cfg["SonarFERTDecoder"], cfg["train_dataloader"]
+    sel = Path(selection["selected"]).name
+    score = next(c for c in selection["candidates"] if c["checkpoint"] == sel)
+    amp = "mixed (AMP, fp16 on T4)" if "--use-amp" in run_cfg["command"] else "fp32"
+    return [
+        ["Model", f"Sonar-FERT (re-implemented), {info['n_parameters'] / 1e6:.2f} M parameters"],
+        ["Initial weights", "official RT-DETR-R18 COCO checkpoint; new modules from scratch"],
+        ["Backbone", "ResNet-18-vd, feature strides 8, 16, 32"],
+        [
+            "Encoder",
+            f"RT-DETR hybrid encoder, hidden {enc['hidden_dim']}; FMD-LKA replaces the AIFI "
+            f"self-attention: {'yes' if enc['use_fmd_lka'] else 'no'}",
+        ],
+        [
+            "Decoder",
+            f"{dec['num_layers']} layers, {dec['num_queries']} queries, "
+            f"{dec['num_denoising']} denoising queries; one EGA per layer: "
+            f"{'yes' if dec['use_ega'] else 'no'}",
+        ],
+        ["Input resolution", "640 $\\times$ 640 (multi-scale training, 480--800)"],
+        ["Epochs", f"{cfg['epoches']}, fixed schedule (official RT-DETR-R18 recipe)"],
+        ["Batch", str(td["total_batch_size"])],
+        ["Optimizer", "AdamW; lr 1e-4, backbone lr 1e-5, betas (0.9, 0.999), weight decay 1e-4"],
+        [
+            "LR schedule",
+            f"warm-up {cfg['lr_warmup_scheduler']['warmup_duration']} iterations, then constant",
+        ],
+        ["EMA", f"decay {cfg['ema']['decay']}, warm-up {cfg['ema']['warmups']} iterations"],
+        ["Augmentation", "photometric distortion, zoom-out, IoU crop, horizontal flip"],
+        ["Loss weights", "VFL 1, L1 5, GIoU 2"],
+        ["Gradient clipping", "max norm 0.1"],
+        ["Precision", amp],
+        ["Seed", str(run_cfg["args"]["seed"])],
+        [
+            "Checkpoint selection",
+            f"\\texttt{{{tex_escape(sel)}}}: highest val mAP50:95 with the shared evaluator "
+            f"({score['val_mAP50_95']:.3f}) among {len(selection['candidates'])} candidate(s)",
+        ],
+    ]
+
+
 def env_rows(model: str, run_cfg: dict, sessions: list, info: dict, threshold: float) -> list:
     s0 = sessions[0]
     env = s0["env"]
@@ -714,6 +831,8 @@ def env_rows(model: str, run_cfg: dict, sessions: list, info: dict, threshold: f
         f"rfdetr {env['packages'].get('rfdetr')}"
         if model == "rfdetr"
         else f"official DEIM repo at commit {run_cfg['deim_repo_commit'][:7]}"
+        if model == "deim"
+        else f"official RT-DETR repo at commit {run_cfg['rtdetr_repo_commit'][:7]}"
     )
     return [
         ["Hardware", f"Kaggle, {env['gpu']} (1 GPU used)"],
@@ -979,6 +1098,13 @@ def main(argv=None):
         with open(args.train_dir / "metrics.csv", newline="") as f:
             train_info = training_rfdetr(list(csv.DictReader(f)), fig_dir)
         cfg_rows = config_rows_rfdetr(train_cfg, run_cfg)
+    elif args.model == "sonar_fert":
+        cfg = yaml.safe_load((args.results / "config.yml").read_text(encoding="utf-8"))
+        lines = (args.results / "log.txt").read_text().splitlines()
+        train_info = training_sonar_fert([json.loads(x) for x in lines if x.strip()], fig_dir)
+        selection = json.loads((args.results / "selection.json").read_text())
+        cfg_rows = config_rows_sonar_fert(cfg, run_cfg, train_info, selection)
+        write_paper_tables(metrics, train_info["n_parameters"], gen, write_table)
     else:
         cfg = load_deim_config(args.results, args.deim_dir)
         log = [
@@ -996,7 +1122,7 @@ def main(argv=None):
     for i, item in enumerate(args.compare):
         n, d = item.split("=", 1)
         runs[n] = read_metrics(Path(d))
-        colors[n] = ["#1f6f8b", "#3a9c6b", "#b5485d"][i % 3]
+        colors[n] = ["#1f6f8b", "#3a9c6b", "#8e5ea2"][i % 3]
     runs[name] = metrics
     colors[name] = MODELS[args.model]["color"]
 

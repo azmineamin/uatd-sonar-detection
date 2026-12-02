@@ -1,0 +1,15 @@
+\begin{tabular}{llrrrrrrr}
+\toprule
+Split & Configuration & P & R & F1 & mAP50 & mAP50:95 & Params (M) & GFLOPs \\
+\midrule
+Test 1 & Paper: RT-DETR baseline & 85.7 & 84.4 & 84.7 & 79.7 & 36.9 & 20.10 & 61.20 \\
+ & Paper: + FMD-LKA & 87.5 & 84.7 & 85.6 & 80.7 & 37.9 & 21.60 & 62.22 \\
+ & Paper: + FMD-LKA + EGA & 88.4 & 86.9 & 87.3 & 83.6 & 38.4 & 26.94 & 62.26 \\
+ & \textbf{Ours: + FMD-LKA + EGA} & \textbf{85.7} & \textbf{84.6} & \textbf{84.6} & \textbf{81.4} & \textbf{37.2} & \textbf{27.01} & -- \\
+\midrule
+Test 2 & Paper: RT-DETR baseline & 87.0 & 87.4 & 86.9 & 83.6 & 37.4 & 20.10 & 61.20 \\
+ & Paper: + FMD-LKA & 88.3 & 87.3 & 87.4 & 84.3 & 38.3 & 21.60 & 62.22 \\
+ & Paper: + FMD-LKA + EGA & 88.6 & 87.4 & 87.6 & 84.7 & 38.4 & 26.94 & 62.26 \\
+ & \textbf{Ours: + FMD-LKA + EGA} & \textbf{87.5} & \textbf{86.2} & \textbf{86.3} & \textbf{83.9} & \textbf{38.7} & \textbf{27.01} & -- \\
+\bottomrule
+\end{tabular}

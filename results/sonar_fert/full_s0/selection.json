@@ -1,0 +1,17 @@
+{
+  "rule": "highest val mAP50:95 (shared evaluator), tie: mAP50",
+  "selected": "/kaggle/working/runs/sonar_fert/full_s0/best.pth",
+  "candidates": [
+    {
+      "checkpoint": "best.pth",
+      "val_mAP50_95": 0.592736591520224,
+      "val_mAP50": 0.9631855566553591
+    },
+    {
+      "checkpoint": "best_s1.pth",
+      "val_mAP50_95": 0.5903627240046978,
+      "val_mAP50": 0.9652889146399739
+    }
+  ],
+  "time": "2026-11-30T21:36:25+00:00"
+}

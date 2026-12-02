@@ -1,0 +1,23 @@
+\begin{tabular}{p{3.6cm}p{10.4cm}}
+\toprule
+Setting & Value \\
+\midrule
+Model & Sonar-FERT (re-implemented), 27.01 M parameters \\
+Initial weights & official RT-DETR-R18 COCO checkpoint; new modules from scratch \\
+Backbone & ResNet-18-vd, feature strides 8, 16, 32 \\
+Encoder & RT-DETR hybrid encoder, hidden 256; FMD-LKA replaces the AIFI self-attention: yes \\
+Decoder & 3 layers, 300 queries, 100 denoising queries; one EGA per layer: yes \\
+Input resolution & 640 $\times$ 640 (multi-scale training, 480--800) \\
+Epochs & 72, fixed schedule (official RT-DETR-R18 recipe) \\
+Batch & 16 \\
+Optimizer & AdamW; lr 1e-4, backbone lr 1e-5, betas (0.9, 0.999), weight decay 1e-4 \\
+LR schedule & warm-up 117 iterations, then constant \\
+EMA & decay 0.9983, warm-up 117 iterations \\
+Augmentation & photometric distortion, zoom-out, IoU crop, horizontal flip \\
+Loss weights & VFL 1, L1 5, GIoU 2 \\
+Gradient clipping & max norm 0.1 \\
+Precision & mixed (AMP, fp16 on T4) \\
+Seed & 0 \\
+Checkpoint selection & \texttt{best.pth}: highest val mAP50:95 with the shared evaluator (0.593) among 2 candidate(s) \\
+\bottomrule
+\end{tabular}

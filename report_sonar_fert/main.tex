@@ -1,0 +1,375 @@
+% UATD sonar detection: Sonar-FERT project update (comparison with the paper and our models).
+% Tables in generated/ and figures in figures/ are produced by
+%   python scripts/make_report_assets.py --model sonar_fert ...   (do not edit them by hand)
+% Yellow "Write this in your own words" boxes mark the text the students must write.
+% Compile with pdfLaTeX (Overleaf default) or Tectonic.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage[margin=2.3cm,headheight=14pt]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{xcolor}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{accent}{HTML}{8F2F45}
+\definecolor{muted}{HTML}{6B7785}
+\captionsetup{font=small,labelfont=bf}
+\setlist{nosep}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{muted}UATD / Sonar-FERT \textbullet{} Project Update}
+\fancyhead[R]{\small\color{muted}\thepage}
+\fancyfoot[L]{\scriptsize\color{muted}Our numbers: run \texttt{full\_s0}, shared evaluator. Paper numbers: transcribed unchanged.}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\titleformat{\section}{\Large\bfseries\color{accent}}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\large\bfseries\color{accent}}{\thesubsection}{0.6em}{}
+
+% Placeholder for text the students write themselves (CLAUDE.md rule 4).
+\newtcolorbox{writehere}{enhanced,breakable,colback=yellow!8,colframe=orange!75!black,
+  fonttitle=\bfseries\small,title={Write this in your own words},fontupper=\small}
+
+\newcommand{\gentab}[1]{\input{generated/#1}}
+\newcommand{\widetab}[1]{\resizebox{\linewidth}{!}{\gentab{#1}}}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title page
+\begin{titlepage}
+\centering
+\vspace*{1.5cm}
+{\Large\bfseries North South University}\\[2pt]
+Department of Electrical \& Computer Engineering\\[1.4cm]
+\rule{\linewidth}{0.4pt}\\[0.4cm]
+{\Huge\bfseries Project Update}\\[0.3cm]
+\rule{\linewidth}{0.4pt}\\[1.2cm]
+{\LARGE\bfseries Underwater Sonar Object Detection:\\[4pt] Re-implementing Sonar-FERT on UATD}\\[1.2cm]
+\begin{tabular}{rl}
+\textbf{Course} & CSE 499A, Section 12\\
+\textbf{Supervisor} & Dr.\ Riasat Khan
+\end{tabular}\\[1.4cm]
+\begin{tabular}{lll}
+\toprule
+\textbf{Student Name} & \textbf{Student ID} & \textbf{Email}\\
+\midrule
+Walidur Rahman & 231 1712 642 & walidur.rahman01@northsouth.edu\\
+Mridha Fahad Hossain & 231 2199 042 & mridha.hossain@northsouth.edu\\
+Nafsin Nasama Salmee & 231 1776 642 & nafsin.salmee@northsouth.edu\\
+Md.\ Azmine Amin Mormo & 231 2318 042 & azmine.mormo@northsouth.edu\\
+\bottomrule
+\end{tabular}\\[1.4cm]
+\textbf{Submission Date:} \today
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ------------------------------------------------------------------ 1 overview
+\section{Overview}
+\begin{table}[H]\centering
+\caption{Sonar-FERT (ours): mAP at IoU 0.5.}
+\gentab{tab_headline}
+\end{table}
+
+\begin{table}[H]\centering
+\caption{Sonar-FERT, ours against the paper, in percent. Difference rows are in percentage points. ``Paper's RT-DETR'' is the baseline row of the paper's Table~3. The test sets and evaluators are not confirmed to be identical (Section~\ref{sec:fair}).}
+\label{tab:delta}
+\gentab{tab_paper_delta}
+\end{table}
+
+\begin{writehere}
+Points to cover:
+\begin{itemize}
+  \item What was done: no code was found for Sonar-FERT, so it was re-implemented from the paper on RT-DETR-R18 and trained for 72 epochs on our fixed split; the checkpoint (epoch 65) was chosen on validation only.
+  \item Test 1: below the paper's Sonar-FERT on every metric (mAP50 81.4 vs 83.6; mAP50:95 37.2 vs 38.4).
+  \item Test 2: mAP50 is lower (83.9 vs 84.7); mAP50:95 is slightly higher (38.7 vs 38.4), but +0.3 from one run is too small to claim an improvement.
+  \item P, R and F1 are 1.1--2.7 points lower than the paper's, but the paper does not state its confidence threshold.
+  \item The paper's result is not fully reproduced, and the comparison is not strictly like for like (Section~\ref{sec:fair}).
+\end{itemize}
+\end{writehere}
+
+% ------------------------------------------------------------------ 2 paper comparison
+\section{Comparison with the paper}\label{sec:paper}
+Source: Y.~Sun and Z.~Lian, ``Sonar-FERT: An Accurate Detector Based on RT-DETR for Underwater Sonar Imagery'', ICPR 2026, LNCS 16818, pp.~697--711, \url{https://doi.org/10.1007/978-3-032-31397-3_46}. All three of the paper's result tables are reproduced here. The paper's values are copied unchanged.
+
+\subsection{All detectors on UATD (paper Table 1)}
+\begin{table}[H]\centering
+\caption{Every detector in the paper's Table~1, plus our run (bold), in percent. ``--'': not reported by the paper, or not measured by us. The paper's FPS is from an RTX 3090.}
+\label{tab:paper1}
+\widetab{tab_paper_table1}\\[3pt]
+\begin{minipage}{\linewidth}\footnotesize
+$^\ddagger$ The paper prints exactly the same values for Test 1 and Test 2 in this row, so at least one of the two is probably a copying error.\\
+$^\S$ The printed P and R give a harmonic mean of 78.9, not the printed F1 of 83.1. Class-averaged F1 can differ from this value, but the other rows we checked (FLSD-Net on Test 1, FLS Detector on Test 2, and Sonar-FERT on both) differ by at most 0.4.
+\end{minipage}
+\end{table}
+
+\subsection{Ablation on UATD (paper Table 3)}
+\begin{table}[H]\centering
+\caption{The paper's ablation, plus our full model (bold), in percent. We trained only the full model. Our RT-DETR baseline and + FMD-LKA variants were built to check their size, but not trained.}
+\label{tab:paper3}
+\widetab{tab_paper_table3}
+\end{table}
+
+\begin{table}[H]\centering
+\caption{Model size (million parameters): our re-implementation against the paper's Table~3.}
+\begin{tabular}{lrr}
+\toprule
+Configuration & Ours & Paper\\
+\midrule
+RT-DETR-R18 baseline & 20.10 & 20.1\\
++ FMD-LKA & 21.66 & 21.6\\
++ FMD-LKA + EGA (Sonar-FERT) & 27.01 & 26.94\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Water Tank Marine Debris (paper Table 2)}
+\begin{table}[H]\centering
+\caption{The paper's results on its second dataset, in percent. We did not run this dataset, so there is nothing of ours to compare.}
+\widetab{tab_paper_table2}
+\end{table}
+
+\subsection{Method and settings}
+\begin{table}[H]\centering\small
+\caption{What the paper specifies and what we did.}
+\begin{tabular}{p{2.8cm}p{5.2cm}p{6.4cm}}
+\toprule
+Item & Paper & Ours\\
+\midrule
+Code & not released, as far as we could find & re-implemented on the official RT-DETR code\\
+Base model & RT-DETR; variant not named (20.1\,M parameters) & RT-DETR-R18 (20.10\,M)\\
+FMD-LKA & replaces AIFI self-attention; Eqs.~1--5 & same; $1\times1$ conv on the real and imaginary spectrum predicts the mask; residual as in Eq.~5 (Fig.~2 draws none); no position embedding\\
+EGA & refines decoder cross-attention features; Eqs.~6--9 & same; one MegaNet-style EGA per decoder layer, shared across feature levels\\
+EGA prediction map & ``from the succeeding layer''; not defined for a detector & soft box map from the previous decoder layer (encoder top-300 queries for the first layer)\\
+Initial weights & backbone: COCO & all kept RT-DETR-R18 layers except class-dependent ones: COCO; new modules: from scratch\\
+Input size & $640\times640$ & $640\times640$ (multi-scale 480--800 in training)\\
+Optimiser & AdamW, lr $10^{-4}$, betas (0.9, 0.999) & same; backbone lr $10^{-5}$ (RT-DETR-R18 recipe)\\
+Batch size & 16 & 16\\
+Epochs & not stated (Fig.~5 shows about 60) & 72 (RT-DETR-R18 recipe)\\
+Augmentation & photometric, scaling, horizontal flip & RT-DETR defaults: photometric, zoom-out, IoU crop, horizontal flip, multi-scale\\
+EMA, precision & not stated & EMA 0.9983 (scaled to UATD epoch length), AMP\\
+Hardware & RTX 3090, 24\,GB & Kaggle Tesla T4, 16\,GB\\
+Train / val data & official partition; validation split not described & 6{,}835 train / 758 val images (fixed split of the official training set)\\
+Test data & Test 1 and Test 2, stated as 1{,}000 images each & official Test 1 and Test 2: 800 images each, 798 after cleaning\\
+Checkpoint choice & not stated & best val mAP50:95; test sets never used for selection\\
+Evaluator & not stated & pycocotools mAP; Ultralytics-definition P/R/F1\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{How fair is the comparison?}\label{sec:fair}
+\begin{itemize}
+  \item \textbf{Test sets:} the paper states 1{,}000 images per test set; the official sets we downloaded have 800. We cannot tell whether this is a typing error or different data.
+  \item \textbf{Training data:} we hold out 10\,\% of the official training images for validation. The paper does not say whether it does.
+  \item \textbf{P, R and F1} depend on the confidence threshold. Ours use the maximum-F1 point on each evaluated split (Ultralytics definition). The paper does not state its threshold, so mAP is the safer comparison.
+  \item \textbf{Unspecified details:} the paper leaves parts of FMD-LKA and EGA open. Matching parameter counts support our reading, but do not prove that the modules are identical.
+  \item \textbf{GFLOPs:} the paper reports +5.34\,M parameters but only +0.04 GFLOPs for EGA. Our EGA applies its convolutions over whole feature maps, so it would cost far more than that. We have not measured our GFLOPs or FPS.
+  \item \textbf{One seed:} we have one run, and the paper reports no variation between runs. Small differences are not conclusive.
+\end{itemize}
+
+% ------------------------------------------------------------------ 3 our models
+\section{Comparison with our other models}
+These models share our fixed split. RF-DETR-S, DEIM-D-FINE-S and Sonar-FERT also share our evaluator, so this comparison is more controlled than the one with the paper. Each model keeps its own training recipe and input size.
+
+\begin{table}[H]\centering
+\caption{All models on our split (fractions, not percent). $^\dagger$YOLO26n values are from the original notebook (Ultralytics validator). Best per split and column in bold.}
+\label{tab:compare}
+\gentab{tab_compare}
+\end{table}
+
+\begin{table}[H]\centering
+\caption{Tiny (area $\leq$ 2300\,px$^2$) and non-tiny AP50:95 on the test sets. Best per column in bold.}
+\label{tab:size}
+\gentab{tab_size_cmp}
+\end{table}
+
+\begin{writehere}
+Points to cover (Tables~\ref{tab:compare} and \ref{tab:size}):
+\begin{itemize}
+  \item Test 1: DEIM has the best mAP50:95 (0.376; Sonar-FERT 0.372, RF-DETR 0.368). RF-DETR and Sonar-FERT are almost equal on mAP50 (0.815 and 0.814). Sonar-FERT has the best R and F1 (0.846 for both).
+  \item Test 2: Sonar-FERT is best on R, F1, mAP50 (0.839), mAP75 (0.303) and mAP50:95 (0.387; DEIM 0.383); RF-DETR has the best P.
+  \item Tiny boxes, AP50:95: on Test 1 Sonar-FERT is the lowest of the three (0.273; RF-DETR 0.323, DEIM 0.282); on Test 2 it is the highest (0.268; RF-DETR 0.259, DEIM 0.251). There is no consistent tiny-object gain. RF-DETR has the best tiny AP50 on both test sets (0.696 / 0.615; Sonar-FERT 0.677 / 0.574).
+  \item Several differences are below 0.01 and each model has one seed, so the order of Sonar-FERT and DEIM is not conclusive.
+\end{itemize}
+\end{writehere}
+
+% ------------------------------------------------------------------ 4 training
+\section{Dataset and training}
+\begin{table}[H]\centering
+\caption{Images and objects per split after cleaning.}
+\gentab{tab_dataset}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.49\linewidth]{figures/box_area_by_split.png}\hfill
+\includegraphics[width=0.49\linewidth]{figures/box_area_per_class_train.png}
+\caption{Box area per split and per class (train). The dashed line marks the tiny threshold (2300\,px$^2$, the 25th percentile of train box areas).}
+\end{figure}
+
+\begin{table}[H]\centering
+\caption{Training configuration.}
+\gentab{tab_train_config}
+\end{table}
+
+\begin{table}[H]\centering
+\caption{Execution environment and run summary. Training was resumed from \texttt{last.pth} after the first Kaggle session reached its time limit.}
+\gentab{tab_environment}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/fig_training_curves.png}
+\caption{Training losses and validation metrics per epoch (RT-DETR's built-in evaluator on the EMA weights, used for monitoring and for saving \texttt{best.pth}). Dashed line: best val epoch.}
+\end{figure}
+
+% ------------------------------------------------------------------ 5 detailed results
+\section{Detailed results}
+\begin{table}[H]\centering
+\caption{Sonar-FERT (ours), overall performance (shared evaluator).}
+\gentab{tab_overall}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=0.9\linewidth]{figures/fig_split_comparison.png}
+\caption{Validation versus held-out performance.}
+\end{figure}
+
+\subsection{Per-class results}
+\begin{table}[H]\centering
+\caption{Per-class results on validation.}
+\gentab{tab_per_class_val}
+\end{table}
+
+\begin{table}[H]\centering
+\caption{Per-class results on Test 1. Metal bucket has only 6 GT boxes.}
+\gentab{tab_per_class_test1}
+\end{table}
+
+\begin{table}[H]\centering
+\caption{Per-class results on Test 2. Metal bucket has only 5 GT boxes.}
+\gentab{tab_per_class_test2}
+\end{table}
+
+\begin{table}[H]\centering
+\caption{Per-class AP50 on the test sets, all our models. Best per class and split in bold.}
+\widetab{tab_per_class_cmp_ap50}
+\end{table}
+
+\begin{table}[H]\centering
+\caption{Per-class AP50:95 on the test sets, all our models. Best per class and split in bold.}
+\widetab{tab_per_class_cmp_ap5095}
+\end{table}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/fig_per_class_compare.png}
+\caption{Per-class AP50 on Test 1 and Test 2.}
+\end{figure}
+
+\subsection{Size-stratified results and COCO statistics}
+\begin{table}[H]\centering
+\caption{Sonar-FERT (ours): AP on the tiny and non-tiny bins.}
+\widetab{tab_size_bins}
+\end{table}
+
+\begin{table}[H]\centering
+\caption{Complete COCO-style statistics (pycocotools).}
+\gentab{tab_coco_detail}
+\end{table}
+
+\subsection{Precision--recall curves and confusion matrices}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/fig_pr_curves.png}
+\caption{Per-class precision--recall curves at IoU 0.5. Legend values are AP50.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/fig_confusion_test.png}
+\caption{Confusion matrices on the test sets, at the max-F1 confidence chosen on \emph{validation}, with class-agnostic one-to-one matching at IoU $\geq$ 0.5. Rows: predicted class; columns: true class; ``background'' = unmatched.}
+\end{figure}
+
+\subsection{Example detections}
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/fig_gallery_test1.jpg}
+\caption{Test 1 examples (4 images, seed 42). Green: ground truth. Yellow: Sonar-FERT detections at the validation-chosen confidence.}
+\end{figure}
+
+\begin{figure}[H]\centering
+\includegraphics[width=\linewidth]{figures/fig_gallery_test2.jpg}
+\caption{Test 2 examples (4 images, seed 42), same convention.}
+\end{figure}
+
+% ------------------------------------------------------------------ 6 discussion
+\section{Discussion}
+\begin{writehere}
+Points to cover, with your own interpretation:
+\begin{itemize}
+  \item Against the paper's other detectors (Table~\ref{tab:paper1}), Test 1: our mAP50 (81.4) is above all eight, but our mAP50:95 (37.2) is below YOLOv5m, YOLOv8s, YOLOv8m and YOLO11s. Test 2: our mAP50 (83.9) is below YOLOv5m (84.4) and above the other seven; our mAP50:95 (38.7) is above every value the paper reports. FLS Detector and FLSD-Net have no mAP50:95 in the paper. The four rows marked $\ddagger$ are unreliable.
+  \item Against the paper's RT-DETR baseline (Table~\ref{tab:delta}): our full model is 1.7 / 0.3 points higher in mAP50 and 0.3 / 1.3 points higher in mAP50:95 (Test 1 / Test 2). This does not measure the effect of FMD-LKA and EGA in our setup, because we have not trained our own baseline.
+  \item Training: the best epoch was 65 (built-in val mAP50:95 0.593); the last five epochs stayed at 0.586--0.587, so more epochs at this constant learning rate are unlikely to help.
+  \item Validation to test: mAP50:95 falls from 0.593 to 0.372 / 0.387 and mAP75 from 0.656 to 0.286 / 0.303. Validation frames come from the same recordings as training frames, so validation is optimistic.
+  \item Confusion: square cage is predicted as cube 50 / 52 times (Test 1 / Test 2), similar to RF-DETR (51 / 49) and DEIM (50 / 50). Missed objects: 73 / 70; unmatched detections: 99 / 101.
+  \item Possible reasons for the gap to the paper, none of them tested: unspecified module details, different training data or test images, epochs, EMA, augmentation, checkpoint choice, evaluator, and random seed.
+\end{itemize}
+\end{writehere}
+
+\subsection{Work not done yet}
+\begin{itemize}
+  \item Train our RT-DETR-R18 baseline and + FMD-LKA variants (\texttt{\mbox{-}\mbox{-}variant baseline} and \texttt{\mbox{-}\mbox{-}variant fmd}). This is needed to measure what each module adds.
+  \item Repeat the main runs with 3 seeds.
+  \item Measure GFLOPs and T4 latency for every model.
+  \item Ask the authors for their code, test image lists, epoch count and evaluation settings.
+\end{itemize}
+
+% ------------------------------------------------------------------ appendix
+\appendix
+\section{Epoch log}\label{app:epochs}
+\input{generated/tab_epoch_log_header}
+{\small
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{rrrrrrrrr}
+\caption{Per-epoch training losses (total, and final decoder layer) and validation metrics (built-in evaluator, EMA weights).}\\
+\toprule
+\epochheader\\
+\midrule
+\endfirsthead
+\toprule
+\epochheader\\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\input{generated/tab_epoch_log_rows}
+\end{longtable}
+}
+
+\section{Reproducibility}
+\begin{table}[H]\centering
+\caption{Where everything is in the repository (\url{https://github.com/azmineamin/uatd-sonar-detection}).}
+\begin{tabular}{p{4.2cm}p{10cm}}
+\toprule
+Item & Location\\
+\midrule
+Modules & \texttt{src/uatd/sonar\_fert/}\\
+Config & \texttt{configs/sonar\_fert/uatd\_sonar\_fert\_r18.yml}\\
+Training & \texttt{scripts/train\_sonar\_fert.py}, \texttt{notebooks/kaggle\_sonar\_fert.ipynb}\\
+Prediction + selection & \texttt{scripts/predict\_sonar\_fert.py}\\
+Shared evaluator & \texttt{src/uatd/eval\_coco.py}\\
+Paper's numbers & \texttt{scripts/sonar\_fert\_paper.py}\\
+This report's assets & \texttt{scripts/make\_report\_assets.py \mbox{-}\mbox{-}model sonar\_fert}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}

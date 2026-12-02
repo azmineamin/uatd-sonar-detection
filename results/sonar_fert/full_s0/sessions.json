@@ -1,0 +1,77 @@
+[
+  {
+    "start": "2026-11-29T21:05:28+00:00",
+    "resume_from": null,
+    "command": [
+      "/usr/bin/python3",
+      "-m",
+      "uatd.sonar_fert.launch",
+      "/kaggle/working/third_party/RT-DETR/rtdetrv2_pytorch",
+      "-c",
+      "/kaggle/working/runs/sonar_fert/full_s0/config.yml",
+      "--seed",
+      "0",
+      "-d",
+      "cuda",
+      "-t",
+      "/kaggle/working/third_party/RT-DETR/weights/rtdetr_r18vd_dec3_6x_coco_from_paddle.pth",
+      "--use-amp"
+    ],
+    "git": {
+      "commit": "1d91e503bd1fa26b398b70d0c692d03e8dda4910",
+      "dirty": false
+    },
+    "env": {
+      "python": "3.13.16",
+      "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+      "packages": {
+        "torch": "2.11.0+cu130",
+        "torchvision": "0.26.0+cu130"
+      },
+      "cuda_available": true,
+      "gpu": "Tesla T4",
+      "cuda": "13.0"
+    },
+    "end": "2026-11-30T07:43:20+00:00",
+    "hours": 10.63098694033093,
+    "result": "interrupted"
+  },
+  {
+    "start": "2026-11-30T20:14:12+00:00",
+    "resume_from": "/kaggle/working/runs/sonar_fert/full_s0/last.pth",
+    "command": [
+      "/usr/bin/python3",
+      "-m",
+      "uatd.sonar_fert.launch",
+      "/kaggle/working/third_party/RT-DETR/rtdetrv2_pytorch",
+      "-c",
+      "/kaggle/working/runs/sonar_fert/full_s0/config.yml",
+      "--seed",
+      "0",
+      "-d",
+      "cuda",
+      "-r",
+      "/kaggle/working/runs/sonar_fert/full_s0/last.pth",
+      "--use-amp"
+    ],
+    "git": {
+      "commit": "1d91e503bd1fa26b398b70d0c692d03e8dda4910",
+      "dirty": false
+    },
+    "env": {
+      "python": "3.13.16",
+      "platform": "Linux-6.18.55+-x86_64-with-glibc2.39",
+      "packages": {
+        "torch": "2.11.0+cu130",
+        "torchvision": "0.26.0+cu130"
+      },
+      "cuda_available": true,
+      "gpu": "Tesla T4",
+      "cuda": "13.0"
+    },
+    "end": "2026-11-30T21:33:16+00:00",
+    "hours": 1.317442532380422,
+    "result": "finished",
+    "epochs_done": 72
+  }
+]
